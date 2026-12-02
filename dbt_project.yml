@@ -13,6 +13,9 @@ models:
   snowflake_sandbox:
     +materialized: view
     +static_analysis: strict
+    # ZD 141212: does Fusion resolve a target-based snowflake_warehouse set in dbt_project.yml?
+    repro_141212_wh:
+      +snowflake_warehouse: "{{ 'WH_PROJECT_DEFAULT_X' if target.name == 'default' else 'WH_PROJECT_OTHER_X' }}"
 
 # ZD 138972 repro: the customer's fix, strict for seeds and snapshots too
 seeds:
