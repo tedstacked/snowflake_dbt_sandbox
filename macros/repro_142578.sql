@@ -66,3 +66,20 @@
     {% endfor %}
   {% endif %}
 {% endmacro %}
+
+{% macro tempview_142578() %}
+  {% if execute %}
+    {% set sch = target.schema ~ '_ext142578' %}
+    {% do run_query("create or replace temporary view " ~ target.database ~ "." ~ sch ~ ".tmpv_142578 as select 1 as id") %}
+    {% set res = run_query("show objects in schema " ~ target.database ~ "." ~ sch) %}
+    {% for r in res.rows %}
+      {{ log('142578 show objects: name=' ~ r[1] ~ ' kind=' ~ r[4], info=True) }}
+    {% endfor %}
+    {% set schema_rel = api.Relation.create(database=target.database, schema=sch) %}
+    {{ log('142578 calling adapter.list_relations_without_caching', info=True) }}
+    {% set rels = adapter.list_relations_without_caching(schema_rel) %}
+    {% for rel in rels %}
+      {{ log('142578 list_relations_without_caching -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
