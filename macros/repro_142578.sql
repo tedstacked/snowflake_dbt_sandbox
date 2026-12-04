@@ -40,3 +40,11 @@
     {% endif %}
   {% endif %}
 {% endmacro %}
+
+{% macro jinja_type_142578(rel_type='EXTERNAL_TABLE') %}
+  {% if execute %}
+    {{ log('142578 api.Relation.create with type=' ~ rel_type, info=True) }}
+    {% set rel = api.Relation.create(database=target.database, schema=target.schema ~ '_ext142578', identifier='EXT_142578', type=rel_type) %}
+    {{ log('142578 created -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+  {% endif %}
+{% endmacro %}
