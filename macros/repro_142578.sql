@@ -77,8 +77,11 @@
     {% endfor %}
     {% set schema_rel = api.Relation.create(database=target.database, schema=sch) %}
     {% if var('v1_142578', false) %}
-      {{ log('142578 calling adapter.list_relations (v1 engine)', info=True) }}
-      {% set rels = adapter.list_relations(database=target.database, schema=sch) %}
+      {{ log('142578 calling adapter.get_relation (v1 engine lists the whole schema to fill its cache)', info=True) }}
+      {% set rels = [] %}
+      {% for ident in ['PLAIN_142578', 'TMPV_142578', 'EXT_142578'] %}
+        {% do rels.append(adapter.get_relation(database=target.database, schema=sch, identifier=ident)) %}
+      {% endfor %}
     {% else %}
       {{ log('142578 calling adapter.list_relations_without_caching', info=True) }}
       {% set rels = adapter.list_relations_without_caching(schema_rel) %}
