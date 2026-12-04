@@ -76,10 +76,15 @@
       {{ log('142578 show objects: name=' ~ r[1] ~ ' kind=' ~ r[4], info=True) }}
     {% endfor %}
     {% set schema_rel = api.Relation.create(database=target.database, schema=sch) %}
-    {{ log('142578 calling adapter.list_relations_without_caching', info=True) }}
-    {% set rels = adapter.list_relations_without_caching(schema_rel) %}
+    {% if var('v1_142578', false) %}
+      {{ log('142578 calling adapter.list_relations (v1 engine)', info=True) }}
+      {% set rels = adapter.list_relations(database=target.database, schema=sch) %}
+    {% else %}
+      {{ log('142578 calling adapter.list_relations_without_caching', info=True) }}
+      {% set rels = adapter.list_relations_without_caching(schema_rel) %}
+    {% endif %}
     {% for rel in rels %}
-      {{ log('142578 list_relations_without_caching -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+      {{ log('142578 listed -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
     {% endfor %}
   {% endif %}
 {% endmacro %}
