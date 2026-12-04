@@ -25,4 +25,4 @@ snapshots:
 
 # ZD 142578 repro: list a schema that holds a Snowflake external table after the run
 on-run-end:
-  - "{{ list_142578(var('m142578', 'list')) }}"
+  - "{{ list_142578(var('m142578', 'get_ext')) }}"

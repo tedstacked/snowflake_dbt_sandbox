@@ -13,17 +13,29 @@
   {% endif %}
 {% endmacro %}
 
-{% macro list_142578(method='list') %}
+{% macro list_142578(method='get_ext') %}
   {% if execute %}
     {% set sch = target.schema ~ '_ext142578' %}
-    {{ log('142578 listing schema ' ~ sch ~ ' via ' ~ method, info=True) }}
-    {% if method == 'get' %}
+    {{ log('142578 lookup in schema ' ~ sch ~ ' via ' ~ method, info=True) }}
+    {% if method == 'get_plain' %}
       {% set rel = adapter.get_relation(database=target.database, schema=sch, identifier='PLAIN_142578') %}
-      {{ log('142578 get_relation -> ' ~ rel, info=True) }}
-    {% else %}
-      {% set rels = adapter.list_relations(database=target.database, schema=sch) %}
+      {{ log('142578 get_relation(plain) -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+    {% elif method == 'get_ext' %}
+      {% set rel = adapter.get_relation(database=target.database, schema=sch, identifier='EXT_142578') %}
+      {{ log('142578 get_relation(ext) -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+    {% elif method == 'lrwc' %}
+      {% set schema_rel = api.Relation.create(database=target.database, schema=sch) %}
+      {% set rels = adapter.list_relations_without_caching(schema_rel) %}
       {% for rel in rels %}
-        {{ log('142578 list_relations -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+        {{ log('142578 list_relations_without_caching -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+      {% endfor %}
+    {% elif method == 'show' %}
+      {% for q in ['show terse objects in schema ', 'show tables in schema ', 'show external tables in schema '] %}
+        {% set res = run_query(q ~ target.database ~ '.' ~ sch) %}
+        {{ log('142578 ' ~ q ~ 'cols=' ~ (res.column_names | list), info=True) }}
+        {% for r in res.rows %}
+          {{ log('142578 ' ~ q ~ 'row=' ~ (r.values() | list), info=True) }}
+        {% endfor %}
       {% endfor %}
     {% endif %}
   {% endif %}
