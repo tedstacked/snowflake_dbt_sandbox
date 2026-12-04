@@ -48,3 +48,21 @@
     {{ log('142578 created -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
   {% endif %}
 {% endmacro %}
+
+{% macro probe_142578() %}
+  {% if execute %}
+    {% set sch = target.database ~ '.' ~ target.schema ~ '_ext142578' %}
+    {% for q in [
+      "select current_version() as v, current_region() as r",
+      "select system$show_active_behavior_change_bundles() as b",
+      "create or replace external table " ~ sch ~ ".ext_delta_142578 location=@" ~ sch ~ ".stg_142578 auto_refresh=false refresh_on_create=false file_format=(type=parquet) table_format=delta",
+      "create or replace temporary view " ~ sch ~ ".tmpv_142578 as select 1 as id",
+      "show objects in schema " ~ sch
+    ] %}
+      {% set res = run_query(q) %}
+      {% for r in res.rows %}
+        {{ log('142578 probe [' ~ loop.index ~ '] ' ~ (r.values() | list), info=True) }}
+      {% endfor %}
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
