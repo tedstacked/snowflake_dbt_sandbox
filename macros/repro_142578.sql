@@ -101,3 +101,28 @@
     {% endfor %}
   {% endif %}
 {% endmacro %}
+
+{# ZD 142578: the real trigger. Session-level only; no account setting is changed. #}
+{% macro extkind_142578() %}
+  {% if execute %}
+    {% set sch = target.schema ~ '_ext142578' %}
+    {% do run_query("alter session set SHOW_EXTERNAL_TABLE_KIND_AS_TABLE = false") %}
+    {% set res = run_query("show objects in schema " ~ target.database ~ "." ~ sch) %}
+    {% for r in res.rows %}
+      {{ log('142578 show objects: name=' ~ r[1] ~ ' kind=' ~ r[4], info=True) }}
+    {% endfor %}
+    {% if var('v1_142578', false) %}
+      {{ log('142578 calling adapter.get_relation (v1 engine lists the whole schema to fill its cache)', info=True) }}
+      {% for ident in ['PLAIN_142578', 'EXT_142578'] %}
+        {% set rel = adapter.get_relation(database=target.database, schema=sch, identifier=ident) %}
+        {{ log('142578 got -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+      {% endfor %}
+    {% else %}
+      {{ log('142578 calling adapter.list_relations_without_caching', info=True) }}
+      {% set rels = adapter.list_relations_without_caching(api.Relation.create(database=target.database, schema=sch)) %}
+      {% for rel in rels %}
+        {{ log('142578 listed -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+      {% endfor %}
+    {% endif %}
+  {% endif %}
+{% endmacro %}
