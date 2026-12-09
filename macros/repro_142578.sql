@@ -91,3 +91,13 @@
     {% endfor %}
   {% endif %}
 {% endmacro %}
+
+{% macro q_142578(sql) %}
+  {% if execute %}
+    {% set res = run_query(sql | replace('__SCH__', target.database ~ '.' ~ target.schema ~ '_ext142578')) %}
+    {{ log('142578 q cols=' ~ (res.column_names | list), info=True) }}
+    {% for r in res.rows %}
+      {{ log('142578 q row=' ~ (r.values() | list), info=True) }}
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
