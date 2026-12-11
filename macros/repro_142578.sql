@@ -126,3 +126,64 @@
     {% endif %}
   {% endif %}
 {% endmacro %}
+
+{# ZD 142578: read the parameter at each level; optionally set or unset it on the CURRENT USER only.
+   No account-level setting is changed by this macro. #}
+{% macro param_142578(action='show') %}
+  {% if execute %}
+    {% set p = 'SHOW_EXTERNAL_TABLE_KIND_AS_TABLE' %}
+    {% set who = run_query("select current_user(), current_role(), current_account()") %}
+    {% set usr = who.rows[0][0] %}
+    {{ log('142578 identity user=' ~ usr ~ ' role=' ~ who.rows[0][1] ~ ' account=' ~ who.rows[0][2], info=True) }}
+    {% if action == 'set_true' %}
+      {% do run_query('alter user "' ~ usr ~ '" set ' ~ p ~ ' = true') %}
+      {{ log('142578 alter user set ' ~ p ~ ' = true: done', info=True) }}
+    {% elif action == 'set_false' %}
+      {% do run_query('alter user "' ~ usr ~ '" set ' ~ p ~ ' = false') %}
+      {{ log('142578 alter user set ' ~ p ~ ' = false: done', info=True) }}
+    {% elif action == 'unset' %}
+      {% do run_query('alter user "' ~ usr ~ '" unset ' ~ p) %}
+      {{ log('142578 alter user unset ' ~ p ~ ': done', info=True) }}
+    {% endif %}
+    {% for lvl in ['account', 'user', 'session'] %}
+      {% set res = run_query("show parameters like '" ~ p ~ "' in " ~ lvl) %}
+      {% for r in res.rows %}
+        {{ log('142578 param in ' ~ lvl ~ ': value=' ~ r[1] ~ ' default=' ~ r[2] ~ ' level=[' ~ r[3] ~ ']', info=True) }}
+      {% endfor %}
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
+
+{# ZD 142578: list the schema with the session value left alone ('' = whatever the account/user level gives)
+   or forced to 'true' / 'false' for this session. #}
+{% macro kinds_142578(session_value='') %}
+  {% if execute %}
+    {% set sch = target.schema ~ '_ext142578' %}
+    {% set sv = session_value | string | lower %}
+    {% if sv in ['true', 'false'] %}
+      {% do run_query("alter session set SHOW_EXTERNAL_TABLE_KIND_AS_TABLE = " ~ sv) %}
+      {{ log('142578 session value forced to ' ~ sv, info=True) }}
+    {% else %}
+      {{ log('142578 session value not touched', info=True) }}
+    {% endif %}
+    {% set p = run_query("show parameters like 'SHOW_EXTERNAL_TABLE_KIND_AS_TABLE' in session") %}
+    {% for r in p.rows %}
+      {{ log('142578 effective in session: value=' ~ r[1] ~ ' default=' ~ r[2] ~ ' level=[' ~ r[3] ~ ']', info=True) }}
+    {% endfor %}
+    {% set res = run_query("show objects in schema " ~ target.database ~ "." ~ sch) %}
+    {% for r in res.rows %}
+      {{ log('142578 show objects: name=' ~ r[1] ~ ' kind=' ~ r[4], info=True) }}
+    {% endfor %}
+    {% if var('v1_142578', false) %}
+      {% for ident in ['PLAIN_142578', 'EXT_142578'] %}
+        {% set rel = adapter.get_relation(database=target.database, schema=sch, identifier=ident) %}
+        {{ log('142578 got -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+      {% endfor %}
+    {% else %}
+      {% set rels = adapter.list_relations_without_caching(api.Relation.create(database=target.database, schema=sch)) %}
+      {% for rel in rels %}
+        {{ log('142578 listed -> ' ~ rel ~ ' type=' ~ rel.type, info=True) }}
+      {% endfor %}
+    {% endif %}
+  {% endif %}
+{% endmacro %}
